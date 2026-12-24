@@ -3,7 +3,7 @@
 
 Un Axis vulnerable carga cualquier clase indicada en <exceptionName> y busca en ella un
 constructor(String). Aqui se nombran clases del propio Axis que no tienen ese constructor
-y que dependen de librerias opcionales (JMS, JavaMail). Si faltan, la busqueda falla con
+y que dependen de librerias opcionales (JMS, JavaMail, Castor, HttpClient). Si faltan, la busqueda falla con
 NoClassDefFoundError. No se ejecuta ningun constructor ni comando.
 
   python3 cve_2026_90436_check.py https://TARGET/01disd/services/Version [--proxy http://127.0.0.1:8080]
@@ -15,7 +15,9 @@ from urllib.parse import urlsplit
 
 CONTROL = "no.existe.ClaseDeControl"
 PROBES = {"org.apache.axis.transport.jms.SimpleJMSWorker": "javax/jms/",
-          "org.apache.axis.transport.mail.MailWorker": "javax/mail/"}
+          "org.apache.axis.transport.mail.MailWorker": "javax/mail/",
+          "org.apache.axis.encoding.ser.castor.CastorDeserializer": "org/exolab/castor/",
+          "org.apache.axis.transport.http.CommonsHTTPSender": "org/apache/commons/httpclient/"}
 BODY = '''<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <soapenv:Body>
@@ -87,7 +89,7 @@ def main():
     elif any((r[0], r[1]) != (base[0], base[1]) for r in res.values()):
         v = "INDICIO: las respuestas difieren del control, pero sin el error esperado. Revisa las evidencias"
     else:
-        v = "NO CONCLUYENTE: sin diferencias. Puede estar parcheado o tener instaladas JMS y JavaMail"
+        v = "NO CONCLUYENTE: sin diferencias. Puede estar parcheado, tener todas esas librerias o filtrar la peticion"
     print(f"\n{v}\nEvidencias: {out.resolve()}")
     (out / "resumen.txt").write_text(f"{a.url}\n{v}\n", encoding="utf-8")
 
